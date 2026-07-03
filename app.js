@@ -4,6 +4,7 @@
   const STORAGE_KEY = 'historyQuizWrongRecordsV1';
   const MARKED_STORAGE_KEY = 'historyQuizMarkedRecordsV1';
   const THEME_STORAGE_KEY = 'historyQuizThemePreferenceV1';
+  const PRACTICE_SESSION_STORAGE_KEY = 'historyQuizPracticeSessionV1';
 
   const state = {
     mode: '',
@@ -169,6 +170,7 @@
 
   function startPaper() {
     clearError();
+    clearPracticeSession();
     try {
       state.mode = 'exam';
       state.paper = window.QuizCore.buildPaper(window.QUESTION_BANK, SINGLE_COUNT, MULTIPLE_COUNT);
@@ -248,6 +250,80 @@
     return state.mode === 'practice' ? state.practiceQuestion : state.paper[state.currentIndex];
   }
 
+  function clearPracticeSession() {
+    try {
+      localStorage.removeItem(PRACTICE_SESSION_STORAGE_KEY);
+    } catch (error) {
+      // Ignore storage failures; practice still works without persistence.
+    }
+  }
+
+  function applyEmptyPracticeSession(source) {
+    const empty = window.QuizCore.createEmptyPracticeSession(source);
+    state.practiceSource = empty.source;
+    state.practiceQuestion = empty.question;
+    state.practiceQueue = empty.queue;
+    state.practiceRoundTotal = empty.roundTotal;
+    state.practiceRoundIndex = empty.roundIndex;
+    state.practiceAnswer = empty.answer;
+    state.practiceSubmitted = empty.submitted;
+    state.practiceResultSaved = empty.resultSaved;
+    state.practiceStats = empty.stats;
+  }
+
+  function savePracticeSession() {
+    if (state.mode !== 'practice' || !state.practiceQuestion) return;
+    const snapshot = window.QuizCore.createPracticeSessionSnapshot({
+      source: state.practiceSource,
+      question: state.practiceQuestion,
+      queue: state.practiceQueue,
+      roundTotal: state.practiceRoundTotal,
+      roundIndex: state.practiceRoundIndex,
+      answer: state.practiceAnswer,
+      submitted: state.practiceSubmitted,
+      resultSaved: state.practiceResultSaved,
+      stats: state.practiceStats,
+    });
+    if (!snapshot) return;
+    try {
+      localStorage.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch (error) {
+      // Ignore storage quota or privacy-mode failures.
+    }
+  }
+
+  function loadPracticeSession() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY) || 'null');
+      if (!parsed) return null;
+      const source = parsed.source === 'wrong' ? 'wrong' : 'all';
+      const bank = source === 'wrong' ? getWrongPracticeBank() : window.QUESTION_BANK;
+      return window.QuizCore.resolvePracticeSessionSnapshot(parsed, bank);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function restorePracticeSession() {
+    const restored = loadPracticeSession();
+    if (!restored) {
+      clearPracticeSession();
+      return false;
+    }
+    state.mode = 'practice';
+    state.practiceSource = restored.source;
+    state.practiceQuestion = restored.question;
+    state.practiceQueue = restored.queue;
+    state.practiceRoundTotal = restored.roundTotal;
+    state.practiceRoundIndex = restored.roundIndex;
+    state.practiceAnswer = restored.answer;
+    state.practiceSubmitted = restored.submitted;
+    state.practiceResultSaved = restored.resultSaved;
+    state.practiceStats = restored.stats;
+    state.view = 'quiz';
+    return true;
+  }
+
   function selectedAnswer(question) {
     if (!question) return [];
     if (state.mode === 'practice') return window.QuizCore.normalizeAnswer(state.practiceAnswer);
@@ -267,6 +343,7 @@
 
   function setMode(mode) {
     if (mode === 'exam') {
+      clearPracticeSession();
       if (!state.paper.length) startPaper();
       else {
         state.mode = 'exam';
@@ -290,6 +367,7 @@
 
   function render() {
     renderShellState();
+    savePracticeSession();
     if (state.view === 'mode-select') {
       renderModeSelect();
       els.modeSelectPanel.classList.remove('hidden');
@@ -518,12 +596,14 @@
       ${removeWrongAction}
       ${renderMarkAction(question)}
       <button class="button ghost" type="button" data-action="practice-reshuffle">重新洗题</button>
+      <button class="button ghost" type="button" data-action="clear-practice-session">清除保存进度</button>
       <button class="button light" type="button" data-action="history">查看历史错题</button>
     ` : `
       ${isMultiple ? '<button class="button primary" type="button" data-action="practice-submit">提交本题</button>' : ''}
       ${renderMarkAction(question)}
       <button class="button ghost" type="button" data-action="practice-skip">换一题</button>
       <button class="button ghost" type="button" data-action="practice-reshuffle">重新洗题</button>
+      <button class="button ghost" type="button" data-action="clear-practice-session">清除保存进度</button>
       <button class="button ghost" type="button" data-action="clear">清空本题</button>
     `;
     els.questionPanel.innerHTML = renderQuestionContent(question, {
@@ -611,6 +691,7 @@
         <div class="practice-stat"><span>答错</span><strong>${state.practiceStats.wrong}</strong></div>
         <div class="practice-stat"><span>本轮</span><strong>${state.practiceRoundIndex}</strong></div>
         <div class="practice-stat"><span>剩余</span><strong>${state.practiceQueue.length}</strong></div>
+        <button class="button ghost compact-action" type="button" data-action="clear-practice-session">清除保存进度</button>
       `;
       return;
     }
@@ -668,7 +749,7 @@
       <div class="question-actions">
         <button class="button light" type="button" data-action="back">返回${returnTargetName()}</button>
         <button class="button light" type="button" data-action="marked">收藏栏</button>
-        <button class="button ghost" type="button" data-action="clear-history">清空错题记录</button>
+        <button class="button ghost" type="button" data-action="clear-history">一键清空错题</button>
       </div>
       <div class="history-list">${records.map(renderHistoryCard).join('') || '<p>还没有历史错题。</p>'}</div>
     `;
@@ -685,6 +766,7 @@
         <button class="button light" type="button" data-action="back">返回${returnTargetName()}</button>
         <button class="button light" type="button" data-action="bank">查看题库</button>
         <button class="button light" type="button" data-action="history">历史错题</button>
+        <button class="button ghost" type="button" data-action="clear-marked">一键清空收藏</button>
       </div>
       <div class="marked-list">${records.map(renderMarkedCard).join('') || '<p>还没有收藏题目。刷题或查看题库时可以点击“标记题目”。</p>'}</div>
     `;
@@ -1088,6 +1170,21 @@
   function clearWrongHistory() {
     if (!confirm('确定清空历史错题记录吗？')) return;
     localStorage.removeItem(STORAGE_KEY);
+    if (isWrongPractice()) {
+      clearPracticeSession();
+      applyEmptyPracticeSession('wrong');
+      state.mode = '';
+      state.view = 'mode-select';
+    }
+    render();
+  }
+
+  function clearSavedPracticeProgress() {
+    if (!confirm(`确定清除${practiceTitle()}保存进度吗？当前练习统计和本轮题目会重置。`)) return;
+    clearPracticeSession();
+    applyEmptyPracticeSession(state.practiceSource);
+    state.mode = '';
+    state.view = 'mode-select';
     render();
   }
 
@@ -1103,6 +1200,12 @@
   function saveMarkedRecords(records) {
     if (records.length) localStorage.setItem(MARKED_STORAGE_KEY, JSON.stringify(records));
     else localStorage.removeItem(MARKED_STORAGE_KEY);
+  }
+
+  function clearMarkedRecords() {
+    if (!confirm('确定清空全部收藏题目吗？')) return;
+    localStorage.removeItem(MARKED_STORAGE_KEY);
+    render();
   }
 
   function markQuestion(question) {
@@ -1183,6 +1286,8 @@
     }
     if (action === 'new') state.mode === 'practice' ? reshufflePracticeQuestions() : startPaper();
     if (action === 'clear-history') clearWrongHistory();
+    if (action === 'clear-practice-session') clearSavedPracticeProgress();
+    if (action === 'clear-marked') clearMarkedRecords();
     if (action === 'toggle-mark') toggleQuestionMark(actionButton.dataset.questionId);
     if (action === 'remove-wrong') removeWrongRecordsByQuestion(actionButton.dataset.questionId);
     if (action === 'remove-current-wrong') removeWrongRecordsByQuestion(currentQuestion() && currentQuestion().id);
@@ -1221,5 +1326,6 @@
   els.submitBtn.addEventListener('click', submitPaper);
 
   initTheme();
+  restorePracticeSession();
   render();
 })();

@@ -218,6 +218,69 @@
     };
   }
 
+  function normalizePracticeStats(stats) {
+    return {
+      done: Math.max(0, Number(stats && stats.done) || 0),
+      correct: Math.max(0, Number(stats && stats.correct) || 0),
+      wrong: Math.max(0, Number(stats && stats.wrong) || 0),
+    };
+  }
+
+  function createEmptyPracticeSession(source) {
+    return {
+      source: source === 'wrong' ? 'wrong' : 'all',
+      question: null,
+      queue: attachPracticeQueueMeta([], 0),
+      roundTotal: 0,
+      roundIndex: 0,
+      answer: [],
+      submitted: false,
+      resultSaved: false,
+      stats: normalizePracticeStats(null),
+    };
+  }
+
+  function createPracticeSessionSnapshot(details) {
+    if (!details || !details.question || !details.question.id) return null;
+    return {
+      version: 1,
+      source: details.source === 'wrong' ? 'wrong' : 'all',
+      questionId: details.question.id,
+      queueIds: (Array.isArray(details.queue) ? details.queue : [])
+        .filter((question) => question && question.id)
+        .map((question) => question.id),
+      roundTotal: Math.max(0, Number(details.roundTotal) || 0),
+      roundIndex: Math.max(0, Number(details.roundIndex) || 0),
+      answer: normalizeAnswer(details.answer),
+      submitted: Boolean(details.submitted),
+      resultSaved: Boolean(details.resultSaved),
+      stats: normalizePracticeStats(details.stats),
+      savedAt: (details.now || new Date()).toISOString(),
+    };
+  }
+
+  function resolvePracticeSessionSnapshot(snapshot, bank) {
+    if (!snapshot || snapshot.version !== 1 || !snapshot.questionId) return null;
+    const question = findQuestionInBank(bank, snapshot.questionId);
+    if (!question) return null;
+    const queue = (Array.isArray(snapshot.queueIds) ? snapshot.queueIds : [])
+      .map((questionId) => findQuestionInBank(bank, questionId))
+      .filter(Boolean)
+      .map(cloneQuestion);
+    const roundTotal = Math.max(1, Number(snapshot.roundTotal) || queue.length + 1);
+    return {
+      source: snapshot.source === 'wrong' ? 'wrong' : 'all',
+      question: cloneQuestion(question),
+      queue: attachPracticeQueueMeta(queue, roundTotal),
+      roundTotal,
+      roundIndex: Math.max(1, Number(snapshot.roundIndex) || roundTotal - queue.length),
+      answer: normalizeAnswer(snapshot.answer),
+      submitted: Boolean(snapshot.submitted),
+      resultSaved: Boolean(snapshot.resultSaved),
+      stats: normalizePracticeStats(snapshot.stats),
+    };
+  }
+
   function drawPracticeQuestion(bank, randomFn) {
     const pool = buildPracticePool(bank);
     if (!pool.length) {
@@ -250,6 +313,9 @@
     buildPracticePool,
     buildPracticeQueue,
     takePracticeQuestion,
+    createEmptyPracticeSession,
+    createPracticeSessionSnapshot,
+    resolvePracticeSessionSnapshot,
     drawPracticeQuestion,
     classifyAnswer,
   };
