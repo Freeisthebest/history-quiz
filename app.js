@@ -565,6 +565,7 @@
   }
 
   function renderAnswerCard() {
+    els.answerCard.classList.toggle('stat-card-grid', state.mode === 'practice');
     if (state.view === 'bank') {
       const counts = getBankCounts();
       els.sheetTitle.textContent = '题库统计';
