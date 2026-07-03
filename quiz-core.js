@@ -16,6 +16,19 @@
     return a.length === b.length && a.every((item, index) => item === b[index]);
   }
 
+  function resolveThemePreference(storedTheme, prefersDark) {
+    if (storedTheme === 'dark' || storedTheme === 'light') return storedTheme;
+    return prefersDark ? 'dark' : 'light';
+  }
+
+  function resolveEnterKeyAction(details) {
+    if (!details || details.key !== 'Enter') return 'none';
+    if (details.isEditableTarget || details.isPanelView || details.view !== 'quiz' || !details.hasMode) return 'none';
+    if (details.mode === 'exam' && !details.submitted) return 'exam-next';
+    if (details.mode === 'practice') return details.practiceSubmitted ? 'practice-next' : 'practice-submit';
+    return 'none';
+  }
+
   function shuffle(items, randomFn) {
     const rand = randomFn || Math.random;
     const copy = items.slice();
@@ -223,6 +236,8 @@
   return {
     normalizeAnswer,
     answersEqual,
+    resolveThemePreference,
+    resolveEnterKeyAction,
     buildPaper,
     createWrongRecord,
     createMarkedRecord,

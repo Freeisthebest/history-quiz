@@ -3,6 +3,7 @@
   const MULTIPLE_COUNT = 20;
   const STORAGE_KEY = 'historyQuizWrongRecordsV1';
   const MARKED_STORAGE_KEY = 'historyQuizMarkedRecordsV1';
+  const THEME_STORAGE_KEY = 'historyQuizThemePreferenceV1';
 
   const state = {
     mode: '',
@@ -58,9 +59,61 @@
     bankBtn: document.getElementById('bankBtn'),
     markedBtn: document.getElementById('markedBtn'),
     changelogBtn: document.getElementById('changelogBtn'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
     historyBtn: document.getElementById('historyBtn'),
     submitBtn: document.getElementById('submitBtn'),
   };
+
+  function systemPrefersDark() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function loadThemePreference() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function saveThemePreference(theme) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (error) {
+      // Browsers can disable localStorage; the visual toggle should still work for this page load.
+    }
+  }
+
+  function currentTheme() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function updateThemeToggle() {
+    const theme = currentTheme();
+    els.themeToggleBtn.textContent = theme === 'dark' ? '日间模式' : '夜间模式';
+    els.themeToggleBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    updateThemeToggle();
+  }
+
+  function initTheme() {
+    applyTheme(window.QuizCore.resolveThemePreference(loadThemePreference(), systemPrefersDark()));
+  }
+
+  function toggleTheme() {
+    const nextTheme = currentTheme() === 'dark' ? 'light' : 'dark';
+    saveThemePreference(nextTheme);
+    applyTheme(nextTheme);
+  }
+
+  function isEditableKeyboardTarget(target) {
+    if (!target || !target.closest) return false;
+    return Boolean(target.closest('input, textarea, select, button, a, [contenteditable="true"], [role="textbox"]'));
+  }
 
   function showError(message) {
     els.errorBox.textContent = message;
@@ -332,6 +385,7 @@
     els.markedBtn.classList.toggle('active', state.view === 'marked');
     els.changelogBtn.classList.toggle('active', state.view === 'changelog');
     els.newPaperBtn.textContent = state.mode === 'practice' ? '重新洗题' : '重新组卷';
+    updateThemeToggle();
     els.submitBtn.classList.toggle('hidden', isModeSelect || !hasMode || state.mode === 'practice' || isPanelView());
   }
 
@@ -980,6 +1034,25 @@
     setView('quiz');
   }
 
+  function handleEnterShortcut(event) {
+    if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    const action = window.QuizCore.resolveEnterKeyAction({
+      key: event.key,
+      view: state.view,
+      mode: state.mode,
+      hasMode: Boolean(state.mode),
+      isPanelView: isPanelView(),
+      isEditableTarget: isEditableKeyboardTarget(event.target),
+      submitted: state.submitted,
+      practiceSubmitted: state.practiceSubmitted,
+    });
+    if (action === 'none') return;
+    event.preventDefault();
+    if (action === 'exam-next') move(1);
+    if (action === 'practice-submit') submitPracticeAnswer();
+    if (action === 'practice-next') drawNextPracticeQuestion();
+  }
+
   function saveWrongRecords(records) {
     if (!records.length) return;
     const history = records.concat(loadWrongRecords());
@@ -1133,6 +1206,8 @@
     applyBankFilters();
   });
 
+  document.addEventListener('keydown', handleEnterShortcut);
+
   els.examModeBtn.addEventListener('click', () => setMode('exam'));
   els.homeBtn.addEventListener('click', () => setView('mode-select'));
   els.practiceModeBtn.addEventListener('click', () => setMode('practice'));
@@ -1140,8 +1215,10 @@
   els.bankBtn.addEventListener('click', () => setView(state.view === 'bank' ? (state.mode ? 'quiz' : 'mode-select') : 'bank'));
   els.markedBtn.addEventListener('click', () => setView(state.view === 'marked' ? (state.mode ? 'quiz' : 'mode-select') : 'marked'));
   els.changelogBtn.addEventListener('click', () => setView(state.view === 'changelog' ? (state.mode ? 'quiz' : 'mode-select') : 'changelog'));
+  els.themeToggleBtn.addEventListener('click', toggleTheme);
   els.historyBtn.addEventListener('click', () => setView(state.view === 'history' ? 'quiz' : 'history'));
   els.submitBtn.addEventListener('click', submitPaper);
 
+  initTheme();
   render();
 })();
