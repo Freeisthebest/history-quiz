@@ -50,6 +50,7 @@
     historyPanel: document.getElementById('historyPanel'),
     bankPanel: document.getElementById('bankPanel'),
     markedPanel: document.getElementById('markedPanel'),
+    excludedPanel: document.getElementById('excludedPanel'),
     changelogPanel: document.getElementById('changelogPanel'),
     answerCard: document.getElementById('answerCard'),
     sheetTitle: document.getElementById('sheetTitle'),
@@ -57,7 +58,7 @@
     homeBtn: document.getElementById('homeBtn'),
     examModeBtn: document.getElementById('examModeBtn'),
     practiceModeBtn: document.getElementById('practiceModeBtn'),
-    restoreExcludedBtn: document.getElementById('restoreExcludedBtn'),
+    excludedBtn: document.getElementById('excludedBtn'),
     newPaperBtn: document.getElementById('newPaperBtn'),
     bankBtn: document.getElementById('bankBtn'),
     markedBtn: document.getElementById('markedBtn'),
@@ -180,7 +181,7 @@
   }
 
   function isPanelView() {
-    return ['history', 'bank', 'marked', 'changelog'].includes(state.view);
+    return ['history', 'bank', 'marked', 'excluded', 'changelog'].includes(state.view);
   }
 
   function isWrongPractice() {
@@ -275,6 +276,7 @@
     els.historyPanel.classList.add('hidden');
     els.bankPanel.classList.add('hidden');
     els.markedPanel.classList.add('hidden');
+    els.excludedPanel.classList.add('hidden');
     els.changelogPanel.classList.add('hidden');
   }
 
@@ -408,6 +410,7 @@
       els.historyPanel.classList.add('hidden');
       els.bankPanel.classList.add('hidden');
       els.markedPanel.classList.add('hidden');
+      els.excludedPanel.classList.add('hidden');
       els.changelogPanel.classList.add('hidden');
       return;
     }
@@ -422,6 +425,7 @@
       els.historyPanel.classList.remove('hidden');
       els.bankPanel.classList.add('hidden');
       els.markedPanel.classList.add('hidden');
+      els.excludedPanel.classList.add('hidden');
       els.changelogPanel.classList.add('hidden');
       return;
     }
@@ -432,6 +436,7 @@
       els.historyPanel.classList.add('hidden');
       els.bankPanel.classList.remove('hidden');
       els.markedPanel.classList.add('hidden');
+      els.excludedPanel.classList.add('hidden');
       els.changelogPanel.classList.add('hidden');
       return;
     }
@@ -442,6 +447,18 @@
       els.historyPanel.classList.add('hidden');
       els.bankPanel.classList.add('hidden');
       els.markedPanel.classList.remove('hidden');
+      els.excludedPanel.classList.add('hidden');
+      els.changelogPanel.classList.add('hidden');
+      return;
+    }
+    if (state.view === 'excluded') {
+      renderExcludedQuestions();
+      els.questionPanel.classList.add('hidden');
+      els.resultPanel.classList.add('hidden');
+      els.historyPanel.classList.add('hidden');
+      els.bankPanel.classList.add('hidden');
+      els.markedPanel.classList.add('hidden');
+      els.excludedPanel.classList.remove('hidden');
       els.changelogPanel.classList.add('hidden');
       return;
     }
@@ -452,6 +469,7 @@
       els.historyPanel.classList.add('hidden');
       els.bankPanel.classList.add('hidden');
       els.markedPanel.classList.add('hidden');
+      els.excludedPanel.classList.add('hidden');
       els.changelogPanel.classList.remove('hidden');
       return;
     }
@@ -459,6 +477,7 @@
     els.historyPanel.classList.add('hidden');
     els.bankPanel.classList.add('hidden');
     els.markedPanel.classList.add('hidden');
+    els.excludedPanel.classList.add('hidden');
     els.changelogPanel.classList.add('hidden');
     if (state.mode === 'practice') renderPracticeQuestion();
     else renderExamQuestion();
@@ -476,6 +495,8 @@
         ? '查看题库'
         : state.view === 'marked'
         ? '收藏栏'
+        : state.view === 'excluded'
+        ? '屏蔽题目'
         : state.view === 'changelog'
         ? '更新日志'
         : state.mode === 'practice'
@@ -484,9 +505,6 @@
     els.homeBtn.classList.toggle('hidden', isModeSelect);
     els.examModeBtn.classList.toggle('hidden', isModeSelect);
     els.practiceModeBtn.classList.toggle('hidden', isModeSelect);
-    const excludedCount = loadExcludedPracticeQuestionIds().length;
-    els.restoreExcludedBtn.classList.toggle('hidden', excludedCount === 0);
-    els.restoreExcludedBtn.textContent = `恢复已排除题目（${excludedCount}）`;
     els.newPaperBtn.classList.toggle('hidden', isModeSelect || !hasMode || isPanelView());
     els.bankBtn.classList.toggle('hidden', false);
     els.markedBtn.classList.toggle('hidden', false);
@@ -496,6 +514,7 @@
     els.practiceModeBtn.classList.toggle('active', state.mode === 'practice' && !isWrongPractice());
     els.bankBtn.classList.toggle('active', state.view === 'bank');
     els.markedBtn.classList.toggle('active', state.view === 'marked');
+    els.excludedBtn.classList.toggle('active', state.view === 'excluded');
     els.changelogBtn.classList.toggle('active', state.view === 'changelog');
     els.newPaperBtn.textContent = state.mode === 'practice' ? '重新洗题' : '重新组卷';
     updateThemeToggle();
@@ -510,9 +529,9 @@
     const availablePracticeCount = getAvailablePracticeCount();
     const examReady = counts.single >= SINGLE_COUNT && counts.multiple >= MULTIPLE_COUNT;
     const practiceReady = availablePracticeCount > 0;
-    els.modeSelectStats.textContent = `题库现有：单选 ${counts.single} 道，多选 ${counts.multiple} 道；即时刷题已排除 ${excludedCount} 道；历史错题 ${wrongCount} 道；收藏 ${markedCount} 道`;
+    els.modeSelectStats.textContent = `题库现有：单选 ${counts.single} 道，多选 ${counts.multiple} 道；即时刷题已屏蔽 ${excludedCount} 道；历史错题 ${wrongCount} 道；收藏 ${markedCount} 道`;
     els.modeExamMeta.textContent = examReady ? '可开始模拟' : `需要至少 ${SINGLE_COUNT} 道单选和 ${MULTIPLE_COUNT} 道多选`;
-    els.modePracticeMeta.textContent = practiceReady ? `可抽取 ${availablePracticeCount} 道` : '全部题目均已排除，请先恢复';
+    els.modePracticeMeta.textContent = practiceReady ? `可抽取 ${availablePracticeCount} 道` : '全部题目均已屏蔽，请先恢复';
     els.modeWrongMeta.textContent = wrongCount ? `可重练 ${wrongCount} 道` : '暂无错题';
     els.modeMarkedMeta.textContent = markedCount ? `已标记 ${markedCount} 道` : '暂无收藏';
     els.modeExamEntry.disabled = !examReady;
@@ -545,6 +564,16 @@
       els.historyBtn.textContent = '历史错题';
       return;
     }
+    if (state.view === 'excluded') {
+      const excludedCount = loadExcludedPracticeQuestionIds().length;
+      els.summaryBar.innerHTML = [
+        `屏蔽题目：<strong>${excludedCount}</strong> 道`,
+        `即时刷题可抽：<strong>${getAvailablePracticeCount()}</strong> 道`,
+      ].join('<span class="sep">|</span>');
+      els.sheetStats.textContent = `${excludedCount}`;
+      els.historyBtn.textContent = '历史错题';
+      return;
+    }
     if (state.view === 'changelog') {
       els.summaryBar.innerHTML = '更新日志：<strong>同步读取 CHANGELOG.md</strong>';
       els.sheetStats.textContent = '';
@@ -562,7 +591,7 @@
       const wrongCount = getWrongPracticeCount();
       const sourceText = isWrongPractice()
         ? `错题：${wrongCount}`
-        : `可抽：${getAvailablePracticeCount()}，已排除：${loadExcludedPracticeQuestionIds().length}`;
+        : `可抽：${getAvailablePracticeCount()}，已屏蔽：${loadExcludedPracticeQuestionIds().length}`;
       els.summaryBar.innerHTML = [
         `模式：<strong>${practiceTitle()}</strong>`,
         `已练：<strong>${state.practiceStats.done}</strong>`,
@@ -707,6 +736,17 @@
       `;
       return;
     }
+    if (state.view === 'excluded') {
+      const excludedCount = loadExcludedPracticeQuestionIds().length;
+      els.sheetTitle.textContent = '屏蔽统计';
+      els.answerCard.innerHTML = `
+        <div class="practice-stat"><span>已屏蔽</span><strong>${excludedCount}</strong></div>
+        <div class="practice-stat"><span>可抽取</span><strong>${getAvailablePracticeCount()}</strong></div>
+        ${excludedCount ? '<button class="button ghost compact-action" type="button" data-action="restore-all-excluded">全部恢复</button>' : ''}
+        <button class="button light compact-action" type="button" data-action="mode-select">选择模式</button>
+      `;
+      return;
+    }
     if (state.view === 'changelog') {
       els.sheetTitle.textContent = '项目记录';
       els.answerCard.innerHTML = `
@@ -811,6 +851,23 @@
         <button class="button ghost" type="button" data-action="clear-marked">一键清空收藏</button>
       </div>
       <div class="marked-list">${records.map(renderMarkedCard).join('') || '<p>还没有收藏题目。刷题或查看题库时可以点击“标记题目”。</p>'}</div>
+    `;
+  }
+
+  function renderExcludedQuestions() {
+    const questions = loadExcludedPracticeQuestionIds()
+      .map(findBankQuestionById)
+      .filter(Boolean);
+    els.excludedPanel.innerHTML = `
+      <div class="question-meta">
+        <h2>屏蔽题目</h2>
+        <span class="muted">共 ${questions.length} 道；仅影响当前浏览器的即时刷题</span>
+      </div>
+      <div class="question-actions">
+        <button class="button light" type="button" data-action="back">返回${returnTargetName()}</button>
+        ${questions.length ? '<button class="button ghost" type="button" data-action="restore-all-excluded">全部恢复</button>' : ''}
+      </div>
+      <div class="marked-list">${questions.map(renderExcludedCard).join('') || '<p>还没有屏蔽题目。即时刷题时可点击“屏蔽此题”。</p>'}</div>
     `;
   }
 
@@ -1037,6 +1094,27 @@
     `;
   }
 
+  function renderExcludedCard(question) {
+    const typeName = question.type === 'multiple' ? '多选题' : '单选题';
+    const optionHtml = optionEntries(question)
+      .map(([label, text]) => `<li class="bank-option"><strong>${label}.</strong> ${escapeHtml(text)}</li>`)
+      .join('');
+    return `
+      <article class="marked-card">
+        <div class="bank-card-head">
+          <span class="badge ${question.type === 'multiple' ? 'multi' : ''}">${typeName}</span>
+          <span class="status-pill unanswered">即时刷题已屏蔽</span>
+        </div>
+        <h3>${escapeHtml(question.question)}</h3>
+        <ul class="bank-options">${optionHtml}</ul>
+        <p>正确答案：${formatAnswer(question.answer, question.options)}</p>
+        <div class="question-actions">
+          <button class="button light" type="button" data-action="restore-excluded" data-question-id="${escapeHtml(question.id)}">恢复此题</button>
+        </div>
+      </article>
+    `;
+  }
+
   function renderMarkAction(question) {
     if (!question || !question.id) return '';
     const marked = isQuestionMarked(question.id);
@@ -1234,10 +1312,10 @@
     const question = state.practiceQuestion;
     if (state.mode !== 'practice' || isWrongPractice() || !question || !question.id) return;
     if (getAvailablePracticeCount() <= 1) {
-      alert('即时刷题至少需要保留一道题。你可以先恢复已排除题目。');
+      alert('即时刷题至少需要保留一道题。你可以先进入“屏蔽题目”恢复题目。');
       return;
     }
-    if (!confirm('确定屏蔽这道题吗？屏蔽后即时刷题不会再抽到它，你可以随时通过顶部的“恢复已排除题目”重新启用。')) return;
+    if (!confirm('确定屏蔽这道题吗？屏蔽后即时刷题不会再抽到它，你可以随时进入顶部的“屏蔽题目”重新启用。')) return;
     saveExcludedPracticeQuestionIds(loadExcludedPracticeQuestionIds().concat(question.id));
     drawNextPracticeQuestion();
   }
@@ -1245,8 +1323,14 @@
   function restoreExcludedPracticeQuestions() {
     const excludedCount = loadExcludedPracticeQuestionIds().length;
     if (!excludedCount) return;
-    if (!confirm(`确定恢复已排除的 ${excludedCount} 道题吗？它们会在下一轮或重新洗题后再次出现。`)) return;
+    if (!confirm(`确定恢复全部 ${excludedCount} 道屏蔽题目吗？它们会在下一轮或重新洗题后再次出现。`)) return;
     saveExcludedPracticeQuestionIds([]);
+    render();
+  }
+
+  function restoreExcludedPracticeQuestion(questionId) {
+    if (!questionId) return;
+    saveExcludedPracticeQuestionIds(loadExcludedPracticeQuestionIds().filter((item) => item !== questionId));
     render();
   }
 
@@ -1340,6 +1424,7 @@
     if (action === 'history') setView('history');
     if (action === 'bank') setView('bank');
     if (action === 'marked') setView('marked');
+    if (action === 'excluded') setView('excluded');
     if (action === 'changelog') setView('changelog');
     if (action === 'back') setView(state.mode ? 'quiz' : 'mode-select');
     if (action === 'mode-select') {
@@ -1350,6 +1435,8 @@
     if (action === 'clear-history') clearWrongHistory();
     if (action === 'clear-practice-session') clearSavedPracticeProgress();
     if (action === 'clear-marked') clearMarkedRecords();
+    if (action === 'restore-excluded') restoreExcludedPracticeQuestion(actionButton.dataset.questionId);
+    if (action === 'restore-all-excluded') restoreExcludedPracticeQuestions();
     if (action === 'toggle-mark') toggleQuestionMark(actionButton.dataset.questionId);
     if (action === 'remove-wrong') removeWrongRecordsByQuestion(actionButton.dataset.questionId);
     if (action === 'remove-current-wrong') removeWrongRecordsByQuestion(currentQuestion() && currentQuestion().id);
@@ -1380,7 +1467,7 @@
   els.examModeBtn.addEventListener('click', () => setMode('exam'));
   els.homeBtn.addEventListener('click', () => setView('mode-select'));
   els.practiceModeBtn.addEventListener('click', () => setMode('practice'));
-  els.restoreExcludedBtn.addEventListener('click', restoreExcludedPracticeQuestions);
+  els.excludedBtn.addEventListener('click', () => setView(state.view === 'excluded' ? (state.mode ? 'quiz' : 'mode-select') : 'excluded'));
   els.newPaperBtn.addEventListener('click', () => (state.mode === 'practice' ? reshufflePracticeQuestions() : startPaper()));
   els.bankBtn.addEventListener('click', () => setView(state.view === 'bank' ? (state.mode ? 'quiz' : 'mode-select') : 'bank'));
   els.markedBtn.addEventListener('click', () => setView(state.view === 'marked' ? (state.mode ? 'quiz' : 'mode-select') : 'marked'));
