@@ -192,12 +192,6 @@ h1 {
   border-color: var(--line);
 }
 
-.external-link-button {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
 .exam-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
@@ -301,6 +295,31 @@ h1 {
   display: flex;
   gap: 10px;
   margin-top: 18px;
+}
+
+.github-project-link {
+  display: block;
+  width: fit-content;
+  margin: 22px 0 0 auto;
+  color: #94a3b8;
+  font-family: "STKaiti", "KaiTi", "FangSong", serif;
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: color 0.15s ease, text-shadow 0.15s ease;
+}
+
+.github-project-link:hover,
+.github-project-link:focus-visible {
+  color: var(--muted);
+  text-shadow: 0 0 12px rgba(100, 116, 139, 0.2);
+}
+
+.github-project-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+  border-radius: 2px;
 }
 
 .question-column {
