@@ -629,7 +629,7 @@
       ? '<button class="button light" type="button" data-action="remove-current-wrong">移出错题库</button>'
       : '';
     const excludePracticeAction = !isWrongPractice()
-      ? '<button class="button ghost" type="button" data-action="exclude-practice-question">以后不再刷此题</button>'
+      ? '<button class="button ghost" type="button" data-action="exclude-practice-question">屏蔽此题</button>'
       : '';
     const actions = state.practiceSubmitted ? `
       <button class="button primary" type="button" data-action="practice-next">下一题</button>
@@ -1237,7 +1237,7 @@
       alert('即时刷题至少需要保留一道题。你可以先恢复已排除题目。');
       return;
     }
-    if (!confirm('确定以后不再在即时刷题中抽到这道题吗？你可以随时通过顶部的“恢复已排除题目”重新启用。')) return;
+    if (!confirm('确定屏蔽这道题吗？屏蔽后即时刷题不会再抽到它，你可以随时通过顶部的“恢复已排除题目”重新启用。')) return;
     saveExcludedPracticeQuestionIds(loadExcludedPracticeQuestionIds().concat(question.id));
     drawNextPracticeQuestion();
   }
