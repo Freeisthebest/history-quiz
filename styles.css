@@ -192,6 +192,12 @@ h1 {
   border-color: var(--line);
 }
 
+.external-link-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .exam-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
