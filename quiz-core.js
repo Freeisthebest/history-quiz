@@ -184,6 +184,16 @@
     return single.concat(multiple).map(cloneQuestion);
   }
 
+  function filterPracticeBank(bank, excludedQuestionIds) {
+    const excluded = new Set(Array.isArray(excludedQuestionIds) ? excludedQuestionIds : []);
+    const filterQuestions = (questions) => (Array.isArray(questions) ? questions : [])
+      .filter((question) => question && question.id && !excluded.has(question.id));
+    return {
+      single: filterQuestions(bank && bank.single),
+      multiple: filterQuestions(bank && bank.multiple),
+    };
+  }
+
   function attachPracticeQueueMeta(queue, roundTotal) {
     Object.defineProperty(queue, 'roundTotal', {
       value: roundTotal,
@@ -311,6 +321,7 @@
     removeRecordsForQuestion,
     buildWrongPracticeBank,
     buildPracticePool,
+    filterPracticeBank,
     buildPracticeQueue,
     takePracticeQuestion,
     createEmptyPracticeSession,
